@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Calendar">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23ffffff'/%3E%3Crect x='10' y='20' width='80' height='70' rx='8' fill='%23ffffff' stroke='%23E0E0E5' stroke-width='2'/%3E%3Crect x='10' y='20' width='80' height='22' rx='8' fill='%23534AB7'/%3E%3Crect x='10' y='34' width='80' height='8' fill='%23534AB7'/%3E%3Ccircle cx='30' cy='18' r='5' fill='%23534AB7'/%3E%3Ccircle cx='70' cy='18' r='5' fill='%23534AB7'/%3E%3Crect x='30' y='12' width='4' height='12' rx='2' fill='%23534AB7'/%3E%3Crect x='66' y='12' width='4' height='12' rx='2' fill='%23534AB7'/%3E%3Ctext x='50' y='78' font-size='28' font-family='-apple-system,sans-serif' font-weight='700' fill='%23534AB7' text-anchor='middle'%3E5%3C/text%3E%3C/svg%3E">
+<title>My Calendar</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pink:#D4537E;--pink-bg:#FBEAF0;--pink-bd:#ED93B1;--pink-dk:#72243E;
+  --purple:#534AB7;--purple-bg:#EEEDFE;--purple-dk:#3C3489;
+  --bg:#F5F5F7;--card:#FFFFFF;--border:#E0E0E5;--border2:#EBEBEF;
+  --text:#1A1A1A;--text2:#6B6B7A;--text3:#ABABBA;
+  --info-bg:#EEF4FF;--info-text:#2D5BE3;--info-bd:#C0D0FA;
+  --warn-bg:#FFF7E6;--warn-text:#925A00;--warn-bd:#F5D68A;
+  --radius:12px;--radius-sm:8px;--radius-xs:6px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1A1A1F;--card:#26262D;--border:#3A3A45;--border2:#2E2E38;
+    --text:#F0F0F5;--text2:#9A9AAA;--text3:#5A5A6A;
+    --info-bg:#1E2A4A;--info-text:#7A9FFF;--info-bd:#2D3F6A;
+    --warn-bg:#2A2010;--warn-text:#D4A040;--warn-bd:#4A3A18;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.app-wrapper{max-width:100%;padding:16px;}
+@media(max-width:680px){.app-wrapper{padding:0;}}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-radius:var(--radius);margin-bottom:12px;border:0.5px solid var(--border);}
+@media(max-width:680px){.topbar{border-radius:0;margin-bottom:0;border-left:none;border-right:none;border-top:none;}}
+.topbar-title{font-size:16px;font-weight:600;color:var(--text);}
+.topbar-right{display:flex;align-items:center;gap:5px;}
+.ib{width:34px;height:34px;border:0.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);}
+.ib:hover{background:var(--bg);}
+.ib i{font-size:18px;}
+.mode-toggle{display:flex;border:0.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;margin-left:2px;}
+.mb{padding:5px 10px;font-size:11px;font-weight:600;border:none;cursor:pointer;background:transparent;color:var(--text2);font-family:inherit;}
+.mb.aw{background:var(--purple);color:#fff;}
+.mb.ap{background:var(--pink);color:#fff;}
+.view{display:none;}
+.view.active{display:block;}
+.cal-pc-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;}
+@media(max-width:680px){.cal-pc-layout{grid-template-columns:1fr;gap:0;}}
+.pc-card{background:var(--card);border-radius:var(--radius);border:0.5px solid var(--border);overflow:hidden;}
+@media(max-width:680px){
+  .pc-card{border-radius:0;border-left:none;border-right:none;border-bottom:none;}
+  .pc-only{display:none;}
+}
+@media(min-width:681px){.pc-only{display:block !important;}}
+.cal-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;}
+.cal-month-label{font-size:15px;font-weight:600;color:var(--text);}
+.cnb{width:30px;height:30px;border:none;background:transparent;cursor:pointer;color:var(--text2);display:flex;align-items:center;justify-content:center;border-radius:50%;}
+.cnb:hover{background:var(--bg);}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);padding:0 8px;}
+.cal-dow span{text-align:center;font-size:11px;color:var(--text3);padding:3px 0;}
+.cal-days-compact{display:grid;grid-template-columns:repeat(7,1fr);padding:0 8px 8px;}
+.cday{position:relative;display:flex;flex-direction:column;align-items:center;padding:3px 1px 14px;cursor:pointer;border-radius:6px;}
+.cday:hover{background:var(--bg);}
+.cday.today .dn{background:var(--purple);color:#fff !important;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;}
+.cday.otm .dn{color:var(--text3) !important;}
+.dn{font-size:13px;color:var(--text);}
+.dn.sun,.dn.hol{color:#E24B4A;}.dn.sat{color:#378ADD;}
+.period-stripe{position:absolute;bottom:2px;left:0;right:0;height:4px;background:var(--pink);opacity:0.4;border-radius:2px;}
+.hint-dot{position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--purple);opacity:0.5;}
+.ev-dot{position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;}
+.cal-days-detail{display:grid;grid-template-columns:repeat(7,1fr);padding:0 5px 8px;gap:1px;}
+.dday{position:relative;min-height:54px;padding:4px;cursor:pointer;border-radius:4px;display:flex;flex-direction:column;gap:2px;}
+.dday:hover{background:var(--bg);}
+.dday.today .dn2{background:var(--purple);color:#fff !important;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+.dday.otm .dn2{color:var(--text3) !important;}
+.dn2{font-size:11px;color:var(--text);line-height:1.4;}
+.dn2.sun,.dn2.hol{color:#E24B4A;}.dn2.sat{color:#378ADD;}
+.ev-pill{font-size:9px;padding:1px 3px;border-radius:3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.ev-pill.masked{background:#ccc;color:#888;}
+.period-stripe2{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--pink);opacity:0.4;border-radius:0 0 4px 4px;}
+.hint-pill{font-size:9px;padding:1px 3px;border-radius:3px;background:var(--purple-bg);color:var(--purple-dk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.year-view{padding:8px 10px 16px;}
+.year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+@media(min-width:681px){.year-grid{grid-template-columns:repeat(4,1fr);width:100%;}}
+.mini-cal{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px;}
+.mini-cal-title{font-size:12px;font-weight:600;color:var(--text);text-align:center;margin-bottom:4px;}
+.mini-dow{display:grid;grid-template-columns:repeat(7,1fr);}
+.mini-dow span{font-size:8px;text-align:center;color:var(--text3);padding:1px 0;}
+.mini-days{display:grid;grid-template-columns:repeat(7,1fr);}
+.mday{font-size:9px;text-align:center;padding:2px 1px;cursor:pointer;border-radius:3px;color:var(--text);}
+.mday:hover{background:var(--border2);}
+.mday.today-m{background:var(--purple);color:#fff;border-radius:50%;}
+.mday.otm-m{color:var(--text3);}
+.mday.sun-m,.mday.hol-m{color:#E24B4A;}.mday.sat-m{color:#378ADD;}
+.mday.today-m.sun-m,.mday.today-m.sat-m{color:#fff;}
+.mday.has-period{background:rgba(212,83,126,0.2);}
+.agenda{padding:10px 14px 14px;border-top:0.5px solid var(--border2);}
+.agenda-lbl{font-size:12px;color:var(--text3);margin-bottom:8px;}
+.ev-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+.ev-bar{width:3px;border-radius:2px;flex-shrink:0;align-self:stretch;}
+.ev-info{flex:1;}
+.ev-title{font-size:14px;font-weight:500;color:var(--text);}
+.ev-time{font-size:12px;color:var(--text2);}
+.ev-masked-title{font-size:14px;color:var(--text3);font-style:italic;}
+.no-ev{font-size:13px;color:var(--text3);padding:4px 0 8px;}
+.count-card{background:var(--card);border-radius:var(--radius);border:0.5px solid var(--border);}
+@media(max-width:680px){.count-card{border-radius:0;border-left:none;border-right:none;}}
+.count-section{padding:14px 14px 20px;}
+.period-card{background:var(--pink-bg);border:0.5px solid var(--pink-bd);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px;}
+.period-icon{width:40px;height:40px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.period-icon i{font-size:19px;color:#fff;}
+.pi-info{flex:1;}
+.pi-lbl{font-size:11px;color:var(--pink-dk);font-weight:600;}
+.pi-count{font-size:22px;font-weight:600;color:var(--pink-dk);}
+.pi-sub{font-size:10px;color:var(--pink);margin-top:2px;}
+.pi-btn{padding:6px 12px;background:var(--pink);color:#fff;border:none;border-radius:var(--radius-sm);font-size:12px;cursor:pointer;white-space:nowrap;font-weight:500;}
+.cat-lbl{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin:12px 0 6px;}
+.ci{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:11px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.ci:active{transform:scale(0.99);}
+.ci-emoji{font-size:20px;flex-shrink:0;}
+.ci-info{flex:1;min-width:0;}
+.ci-name{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ci-date{font-size:11px;color:var(--text3);}
+.ci-count{font-size:18px;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0;}
+.ci-count span{font-size:11px;font-weight:400;color:var(--text2);}
+.ci-count.soon{color:#D85A30;}
+.sw-wrap{display:none;gap:4px;flex-shrink:0;}
+.ci.swiped .sw-wrap{display:flex;}
+.ci.swiped .ci-count{display:none;}
+.sw-btn{padding:6px 9px;border:none;border-radius:var(--radius-xs);font-size:11px;cursor:pointer;font-family:inherit;}
+.sw-e{background:var(--card);color:var(--text);border:0.5px solid var(--border);}
+.sw-r{background:#EF9F27;color:#633806;}
+.sw-d{background:#E24B4A;color:#fff;}
+.notif-bar{display:none;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:var(--radius-sm);font-size:13px;}
+@media(max-width:680px){.notif-bar{margin:8px 14px 0;}}
+.notif-bar.show{display:flex;}
+.nb-info{background:var(--info-bg);color:var(--info-text);border:0.5px solid var(--info-bd);}
+.nb-warn{background:var(--warn-bg);color:var(--warn-text);border:0.5px solid var(--warn-bd);}
+.ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;}
+.ov.show{display:flex;}
+.modal{background:var(--card);border-radius:var(--radius);padding:22px 20px 26px;width:100%;max-width:420px;margin:16px;box-shadow:0 20px 60px rgba(0,0,0,0.2);}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:14px;color:var(--text);}
+.modal-body{font-size:14px;color:var(--text2);margin-bottom:4px;line-height:1.6;}
+.modal label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;margin-top:10px;font-weight:500;}
+.modal input,.modal select,.modal textarea{width:100%;padding:8px 10px;font-size:14px;border:0.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:inherit;}
+.modal input:focus,.modal select:focus,.modal textarea:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(83,74,183,0.12);}
+.modal textarea{resize:none;height:56px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.remind-row{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.remind-row label{margin:0;}
+.toggle-sw{position:relative;width:40px;height:22px;flex-shrink:0;}
+.toggle-sw input{opacity:0;width:0;height:0;}
+.tsl{position:absolute;inset:0;background:var(--border);border-radius:11px;cursor:pointer;transition:background 0.2s;}
+.toggle-sw input:checked+.tsl{background:var(--purple);}
+.tsl:before{content:'';position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:transform 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+.toggle-sw input:checked+.tsl:before{transform:translateX(18px);}
+.modal-btns{display:flex;gap:8px;margin-top:16px;}
+.modal-btns button{flex:1;padding:10px;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;font-family:inherit;border:none;font-weight:500;}
+.btn-cancel{background:var(--bg);color:var(--text);border:0.5px solid var(--border);}
+.btn-ok{background:var(--purple);color:#fff;}
+.btn-ok-pink{background:var(--pink);color:#fff;}
+.btn-danger{background:#E24B4A;color:#fff;}
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <div class="topbar">
+    <span class="topbar-title" id="topTitle">Calendar</span>
+    <div class="topbar-right" id="topbarRight"></div>
+  </div>
+  <div class="notif-bar" id="notifBar"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="notifMsg"></span></div>
+  <div class="view active" id="view-cal">
+    <div class="cal-pc-layout" id="calPcLayout">
+      <div class="pc-card" id="card-cal1">
+        <div class="cal-header">
+          <button class="cnb" onclick="calMove(-1)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span class="cal-month-label" id="calLabel1"></span>
+          <button class="cnb" onclick="calMove(1)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+        <div id="calGrid1"></div>
+        <div class="agenda" id="agenda"></div>
+      </div>
+      <div class="pc-card pc-only" id="card-cal2">
+        <div class="cal-header">
+          <span class="cal-month-label" id="calLabel2"></span>
+          <button class="cnb" style="margin-left:auto;" onclick="calMove(1)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+        <div id="calGrid2"></div>
+      </div>
+    </div>
+  </div>
+  <div class="view" id="view-count">
+    <div class="count-card">
+      <div class="count-section">
+        <div id="periodCard"></div>
+        <div id="countList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovEvent"><div class="modal">
+  <div class="modal-title">Add event</div>
+  <label>Title（絵文字もOK）</label><input type="text" id="evTitle" placeholder="例：💅 ネイルサロン">
+  <div class="two-col">
+    <div><label>Date</label><input type="date" id="evDate"></div>
+    <div><label>Type</label><select id="evType"><option value="priv">Private</option><option value="work">Work</option></select></div>
+  </div>
+  <div class="two-col">
+    <div><label>Start</label><input type="time" id="evStart"></div>
+    <div><label>End</label><input type="time" id="evEnd"></div>
+  </div>
+  <div class="remind-row">
+    <label style="font-size:12px;color:var(--text2);font-weight:500;">Remind</label>
+    <label class="toggle-sw"><input type="checkbox" id="remindOn" onchange="toggleRemind()"><span class="tsl"></span></label>
+  </div>
+  <div id="remindSel" style="display:none;margin-top:8px;">
+    <select id="evRemind"><option value="10">10分前</option><option value="180">3時間前</option><option value="2880" selected>2日前</option></select>
+  </div>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeOv('ovEvent')">Cancel</button>
+    <button class="btn-ok" onclick="saveEvent()">Add</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovCount"><div class="modal">
+  <div class="modal-title" id="countModalTitle">Add item</div>
+  <label>Name</label><input type="text" id="ciName" placeholder="例：ネイルサロン">
+  <label>Emoji</label><input type="text" id="ciEmoji" placeholder="例：💅" maxlength="2">
+  <label>Category</label>
+  <select id="ciCat"><option value="生理">生理</option><option value="美容" selected>美容</option><option value="健康">健康</option><option value="ペット">ペット</option><option value="その他">その他</option></select>
+  <label>次回目安（日数）</label><input type="number" id="ciInterval" placeholder="例：45" min="1">
+  <label>Memo</label><textarea id="ciMemo" placeholder="場所・金額など"></textarea>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeOv('ovCount')">Cancel</button>
+    <button class="btn-ok" id="countSaveBtn" onclick="saveCountItem()">Add</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovReset"><div class="modal">
+  <div class="modal-title" id="resetTitle">Reset date</div>
+  <label>Date</label><input type="date" id="resetDate">
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeOv('ovReset')">Cancel</button>
+    <button class="btn-ok-pink" onclick="confirmReset()">Reset</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovDelete"><div class="modal">
+  <div class="modal-title">削除の確認</div>
+  <p class="modal-body" id="deleteMsg"></p>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeOv('ovDelete')">キャンセル</button>
+    <button class="btn-danger" onclick="confirmDelete()">削除する</button>
+  </div>
+</div></div>
+
+<script>
+const SK='miyu_app_v1';
+let S={mode:'priv',calY:new Date().getFullYear(),calM:new Date().getMonth(),viewMode:0,events:[],items:[]};
+try{const p=JSON.parse(localStorage.getItem(SK));if(p)S={...S,...p};}catch(e){}
+function persist(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
+const HOLIDAYS={'2026-01-01':1,'2026-01-12':1,'2026-02-11':1,'2026-02-23':1,'2026-03-20':1,'2026-04-29':1,'2026-05-03':1,'2026-05-04':1,'2026-05-05':1,'2026-05-06':1,'2026-07-20':1,'2026-08-11':1,'2026-09-21':1,'2026-09-22':1,'2026-09-23':1,'2026-10-12':1,'2026-11-03':1,'2026-11-23':1,'2025-01-01':1,'2025-01-13':1,'2025-02-11':1,'2025-02-23':1,'2025-02-24':1,'2025-03-20':1,'2025-04-29':1,'2025-05-03':1,'2025-05-04':1,'2025-05-05':1,'2025-05-06':1,'2025-07-21':1,'2025-08-11':1,'2025-09-15':1,'2025-09-23':1,'2025-10-13':1,'2025-11-03':1,'2025-11-23':1,'2025-11-24':1,'2027-01-01':1,'2027-01-11':1,'2027-02-11':1,'2027-02-23':1,'2027-03-21':1,'2027-04-29':1,'2027-05-03':1,'2027-05-04':1,'2027-05-05':1,'2027-07-19':1,'2027-08-11':1,'2027-09-20':1,'2027-09-23':1,'2027-10-11':1,'2027-11-03':1,'2027-11-23':1};
+function isHol(ds){return !!HOLIDAYS[ds];}
+let swipedId=null,resetId=null,deleteId=null,editId=null,currentView='cal';
+const COLORS=['#D4537E','#534AB7','#1D9E75','#378ADD','#EF9F27','#D85A30','#993556'];
+function showNotif(msg,type){const b=document.getElementById('notifBar');b.className='notif-bar show nb-'+type;document.getElementById('notifMsg').textContent=msg;setTimeout(()=>{b.className='notif-bar';},3500);}
+function setMode(m){S.mode=m;persist();if(m==='work')currentView='cal';renderTopbar();renderCal();}
+function renderTopbar(){
+  const isWork=S.mode==='work',isCal=currentView==='cal';
+  const viewIcons=['layout-grid','layout-list','calendar-month'];
+  const svgIcons={
+    'layout-grid':'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+    'layout-list':'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="4"/><rect x="3" y="10" width="18" height="4"/><rect x="3" y="17" width="18" height="4"/></svg>',
+    'calendar-month':'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    'plus':'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    'switch':'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 8 16 13"/><line x1="3" y1="8" x2="21" y2="8"/><polyline points="8 21 3 16 8 11"/><line x1="21" y1="16" x2="3" y2="16"/></svg>'
+  };
+  document.getElementById('topTitle').textContent=isCal?'Calendar':'Tracker';
+  let html='';
+  if(isCal){html+=`<button class="ib" onclick="cycleView()"><i class="ti ${viewIcons[S.viewMode]}"></i></button><button class="ib" onclick="openAddEvent(null)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>`;}
+  else{html+=`<button class="ib" onclick="openAddCount()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>`;}
+  if(!isWork)html+=`<button class="ib" onclick="switchView()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 8 16 13"/><line x1="3" y1="8" x2="21" y2="8"/><polyline points="8 21 3 16 8 11"/><line x1="21" y1="16" x2="3" y2="16"/></svg></button>`;
+  html+=`<div class="mode-toggle"><button class="mb ${S.mode==='priv'?'ap':''}" onclick="setMode('priv')">Private</button><button class="mb ${S.mode==='work'?'aw':''}" onclick="setMode('work')">Work</button></div>`;
+  document.getElementById('topbarRight').innerHTML=html;
+}
+function switchView(){if(S.mode==='work')return;currentView=currentView==='cal'?'count':'cal';document.getElementById('view-cal').classList.toggle('active',currentView==='cal');document.getElementById('view-count').classList.toggle('active',currentView==='count');renderTopbar();if(currentView==='count')renderCount();}
+function cycleView(){S.viewMode=(S.viewMode+1)%3;persist();
+  const c2=document.getElementById('card-cal2');
+  const layout=document.getElementById('calPcLayout');
+  if(S.viewMode===2){c2.style.display='none';if(layout)layout.style.gridTemplateColumns='1fr';}
+  else{c2.style.display='';if(layout)layout.style.gridTemplateColumns='';}
+  renderTopbar();renderCal();}
+function getPeriodDates(){const pi=S.items.find(c=>c.cat==='生理');if(!pi||!pi.date)return[];const dates=[];for(let c=-1;c<=4;c++){const s=new Date(pi.date);s.setDate(s.getDate()+c*(pi.interval||28));for(let d=0;d<7;d++){const dd=new Date(s);dd.setDate(dd.getDate()+d);dates.push(dd.toISOString().slice(0,10));}}return dates;}
+function getHintMap(){const map={};S.items.filter(c=>c.cat!=='生理'&&c.interval&&c.date).forEach(ci=>{const n=new Date(ci.date);n.setDate(n.getDate()+ci.interval);const ds=n.toISOString().slice(0,10);if(!map[ds])map[ds]=[];map[ds].push(ci.name);});return map;}
+function calMove(d){if(S.viewMode===2){S.calY+=d;}else{S.calM+=d;if(S.calM>11){S.calM=0;S.calY++;}if(S.calM<0){S.calM=11;S.calY--;}}persist();renderCal();}
+function renderCal(){
+  const isWork=S.mode==='work',pDates=isWork?[]:getPeriodDates(),hMap=isWork?{}:getHintMap(),evMap={};
+  S.events.forEach(e=>{if(!evMap[e.date])evMap[e.date]=[];evMap[e.date].push(e);});
+  const today=new Date(),todayStr=today.toISOString().slice(0,10);
+  if(S.viewMode===2){document.getElementById('calLabel1').textContent=S.calY+'年';renderYearView('calGrid1',pDates,evMap,todayStr);document.getElementById('agenda').innerHTML='';return;}
+  renderMonthGrid('calGrid1','calLabel1',S.calY,S.calM,pDates,hMap,evMap,todayStr,isWork);
+  let y2=S.calY,m2=S.calM+1;if(m2>11){m2=0;y2++;}
+  renderMonthGrid('calGrid2','calLabel2',y2,m2,pDates,hMap,evMap,todayStr,isWork);
+  const def=today.getMonth()===S.calM&&today.getFullYear()===S.calY?todayStr:`${S.calY}-${String(S.calM+1).padStart(2,'0')}-01`;
+  renderAgenda(def);
+}
+function renderMonthGrid(gridId,labelId,y,m,pDates,hMap,evMap,todayStr,isWork){
+  document.getElementById(labelId).textContent=y+'年 '+(m+1)+'月';
+  const first=new Date(y,m,1),last=new Date(y,m+1,0),sd=first.getDay();
+  let html='';
+  if(S.viewMode===1){
+    for(let i=0;i<sd;i++){const d2=new Date(y,m,-sd+i+1);html+=`<div class="dday otm"><span class="dn2">${d2.getDate()}</span></div>`;}
+    for(let d=1;d<=last.getDate();d++){
+      const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow=new Date(y,m,d).getDay(),hol=isHol(ds);
+      const nc=hol||dow===0?'dn2 sun':dow===6?'dn2 sat':'dn2';
+      const evs=evMap[ds]||[],hints=hMap[ds]||[],hasPeriod=pDates.includes(ds);
+      html+=`<div class="dday${ds===todayStr?' today':''}" onclick="selectDay('${ds}')"><span class="${nc}">${d}</span>`;
+      evs.forEach(e=>{const masked=isWork&&e.type==='priv';html+=`<div class="ev-pill${masked?' masked':''}" style="${masked?'':'background:'+e.color}">${masked?e.start:e.title}</div>`;});
+      if(!isWork){hints.forEach(n=>{html+=`<div class="hint-pill">${n}</div>`;});}
+      if(hasPeriod)html+=`<div class="period-stripe2"></div>`;
+      html+=`</div>`;
+    }
+    document.getElementById(gridId).innerHTML=`<div class="cal-dow" style="padding:0 8px;"><span style="color:#E24B4A">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:#378ADD">土</span></div><div class="cal-days-detail">${html}</div>`;
+  } else {
+    for(let i=0;i<sd;i++){const d2=new Date(y,m,-sd+i+1);html+=`<div class="cday otm"><span class="dn">${d2.getDate()}</span></div>`;}
+    for(let d=1;d<=last.getDate();d++){
+      const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow=new Date(y,m,d).getDay(),hol=isHol(ds);
+      const nc=hol||dow===0?'dn sun':dow===6?'dn sat':'dn';
+      const hasPeriod=pDates.includes(ds),hasHint=!!hMap[ds],evs=evMap[ds]||[];
+      html+=`<div class="cday${ds===todayStr?' today':''}" onclick="selectDay('${ds}')"><span class="${nc}">${d}</span>`;
+      if(hasPeriod)html+=`<div class="period-stripe"></div>`;
+      else if(hasHint)html+=`<div class="hint-dot"></div>`;
+      else if(evs.length){const ec=isWork&&evs[0].type==='priv'?'#ccc':evs[0].color||'#534AB7';html+=`<div class="ev-dot" style="background:${ec}"></div>`;}
+      html+=`</div>`;
+    }
+    document.getElementById(gridId).innerHTML=`<div class="cal-dow" style="padding:0 8px;"><span style="color:#E24B4A">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:#378ADD">土</span></div><div class="cal-days-compact">${html}</div>`;
+  }
+}
+function renderYearView(gridId,pDates,evMap,todayStr){
+  const y=S.calY,mn=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  let html=`<div class="year-view"><div class="year-grid">`;
+  for(let mi=0;mi<12;mi++){
+    const first=new Date(y,mi,1),last=new Date(y,mi+1,0),sd=first.getDay();
+    html+=`<div class="mini-cal"><div class="mini-cal-title">${mn[mi]}</div><div class="mini-dow">`;
+    ['日','月','火','水','木','金','土'].forEach(d=>{html+=`<span>${d}</span>`;});
+    html+=`</div><div class="mini-days">`;
+    for(let i=0;i<sd;i++){const pd=new Date(y,mi,-sd+i+1);html+=`<div class="mday otm-m">${pd.getDate()}</div>`;}
+    for(let d=1;d<=last.getDate();d++){
+      const ds=`${y}-${String(mi+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow=new Date(y,mi,d).getDay(),isT=ds===todayStr,hol=isHol(ds)||dow===0,sat=dow===6;
+      const hasPeriod=pDates.includes(ds),hasEv=!!(evMap[ds]&&evMap[ds].length);
+      let cls='mday';if(isT)cls+=' today-m';if(hol)cls+=' sun-m hol-m';else if(sat)cls+=' sat-m';if(hasPeriod)cls+=' has-period';
+      html+=`<div class="${cls}" onclick="jumpToDate('${ds}')">${d}${hasEv?'<span style="display:block;width:3px;height:3px;border-radius:50%;background:var(--purple);margin:0 auto;"></span>':''}</div>`;
+    }
+    html+=`</div></div>`;
+  }
+  html+=`</div></div>`;
+  document.getElementById(gridId).innerHTML=html;
+}
+function jumpToDate(ds){const d=new Date(ds);S.viewMode=0;S.calY=d.getFullYear();S.calM=d.getMonth();persist();
+  const c2=document.getElementById('card-cal2');const layout=document.getElementById('calPcLayout');
+  c2.style.display='';if(layout)layout.style.gridTemplateColumns='';
+  renderTopbar();renderCal();setTimeout(()=>renderAgenda(ds),50);}
+function selectDay(ds){renderAgenda(ds);}
+function renderAgenda(ds){
+  const d=new Date(ds),wd=['日','月','火','水','木','金','土'],isWork=S.mode==='work';
+  const lbl=`${d.getMonth()+1}月${d.getDate()}日（${wd[d.getDay()]}）`;
+  const evs=(S.events.filter(e=>e.date===ds)||[]).sort((a,b)=>a.start>b.start?1:-1);
+  let html=`<div class="agenda-lbl">${lbl}</div>`;
+  if(!evs.length)html+=`<div class="no-ev">予定なし</div>`;
+  else evs.forEach(e=>{const masked=isWork&&e.type==='priv';const timeStr=e.end?`${e.start} – ${e.end}`:e.start||'';html+=`<div class="ev-card"><div class="ev-bar" style="background:${masked?'#ccc':e.color||'#534AB7'}"></div><div class="ev-info">${masked?`<div class="ev-masked-title">予定あり</div><div class="ev-time">${timeStr}</div>`:`<div class="ev-title">${e.title}</div><div class="ev-time">${timeStr}</div>`}</div></div>`;});
+  document.getElementById('agenda').innerHTML=html;
+}
+function toggleRemind(){document.getElementById('remindSel').style.display=document.getElementById('remindOn').checked?'block':'none';}
+function openAddEvent(ds){document.getElementById('evTitle').value='';document.getElementById('evDate').value=ds||new Date().toISOString().slice(0,10);document.getElementById('evStart').value='10:00';document.getElementById('evEnd').value='11:00';document.getElementById('remindOn').checked=false;document.getElementById('remindSel').style.display='none';document.getElementById('ovEvent').classList.add('show');}
+async function saveEvent(){const title=document.getElementById('evTitle').value.trim();if(!title)return;const remindOn=document.getElementById('remindOn').checked;if(remindOn&&Notification.permission==='default')await Notification.requestPermission();S.events.push({id:Date.now(),title,date:document.getElementById('evDate').value,start:document.getElementById('evStart').value,end:document.getElementById('evEnd').value,remindOn,remind:parseInt(document.getElementById('evRemind').value)||0,type:document.getElementById('evType').value,color:COLORS[S.events.length%COLORS.length]});persist();closeOv('ovEvent');renderCal();showNotif('「'+title+'」を追加しました','info');}
+function closeOv(id){document.getElementById(id).classList.remove('show');}
+function renderCount(){
+  const today=new Date(),pi=S.items.find(c=>c.cat==='生理');
+  let ph='';
+  if(pi){const last=new Date(pi.date),iv=pi.interval||28,next=new Date(last);next.setDate(next.getDate()+iv);const diff=Math.ceil((next-today)/86400000),soon=diff<=3&&diff>=0;ph=`<div class="period-card"><div class="period-icon"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div class="pi-info"><div class="pi-lbl">次の生理まで</div><div class="pi-count" style="${soon?'color:#993556':''}">${diff>0?'あと'+diff+'日':diff===0?'今日':Math.abs(diff)+'日超過'}</div><div class="pi-sub">前回：${pi.date}　周期：${iv}日</div></div><button class="pi-btn" onclick="openReset(${pi.id})">記録</button></div>`;}
+  document.getElementById('periodCard').innerHTML=ph;
+  const cats=['美容','健康','ペット','その他'];let lh='';
+  cats.forEach(cat=>{const its=S.items.filter(c=>c.cat===cat);if(!its.length)return;lh+=`<div class="cat-lbl">${cat}</div>`;its.forEach(ci=>{const days=Math.floor((today-new Date(ci.date))/86400000),mo=Math.floor(days/30),rd=days%30,cs=mo>0?`${mo}ヶ月${rd}日`:`${days}日`,soon=ci.interval&&days>=ci.interval-7;lh+=`<div class="ci" id="ci-${ci.id}" onclick="toggleSwipe(${ci.id})"><div class="ci-emoji">${ci.emoji||'📅'}</div><div class="ci-info"><div class="ci-name">${ci.name}</div><div class="ci-date">${ci.date}から</div></div><div class="ci-count${soon?' soon':''}">${cs}<span>経過</span></div><div class="sw-wrap"><button class="sw-btn sw-e" onclick="event.stopPropagation();openEditItem(${ci.id})">編集</button><button class="sw-btn sw-r" onclick="event.stopPropagation();openReset(${ci.id})">リセット</button><button class="sw-btn sw-d" onclick="event.stopPropagation();openDeleteConfirm(${ci.id})">削除</button></div></div>`;});});
+  document.getElementById('countList').innerHTML=lh;
+}
+function toggleSwipe(id){if(swipedId&&swipedId!==id){const p=document.getElementById('ci-'+swipedId);if(p)p.classList.remove('swiped');}const el=document.getElementById('ci-'+id);if(el)el.classList.toggle('swiped');swipedId=el&&el.classList.contains('swiped')?id:null;}
+function openEditItem(id){editId=id;const ci=S.items.find(c=>c.id===id);document.getElementById('countModalTitle').textContent='Edit item';document.getElementById('ciName').value=ci.name;document.getElementById('ciEmoji').value=ci.emoji||'';document.getElementById('ciCat').value=ci.cat;document.getElementById('ciInterval').value=ci.interval||'';document.getElementById('ciMemo').value=ci.memo||'';document.getElementById('countSaveBtn').textContent='Save';document.getElementById('ovCount').classList.add('show');}
+function openAddCount(){editId=null;['ciName','ciEmoji','ciInterval','ciMemo'].forEach(id=>document.getElementById(id).value='');document.getElementById('ciCat').value='美容';document.getElementById('countModalTitle').textContent='Add item';document.getElementById('countSaveBtn').textContent='Add';document.getElementById('ovCount').classList.add('show');}
+function saveCountItem(){const name=document.getElementById('ciName').value.trim();if(!name)return;if(editId){const ci=S.items.find(c=>c.id===editId);if(ci){ci.name=name;ci.emoji=document.getElementById('ciEmoji').value.trim();ci.cat=document.getElementById('ciCat').value;ci.interval=parseInt(document.getElementById('ciInterval').value)||0;ci.memo=document.getElementById('ciMemo').value.trim();}showNotif('「'+name+'」を更新しました','info');}else{S.items.push({id:Date.now(),name,emoji:document.getElementById('ciEmoji').value.trim(),cat:document.getElementById('ciCat').value,date:new Date().toISOString().slice(0,10),interval:parseInt(document.getElementById('ciInterval').value)||0,memo:document.getElementById('ciMemo').value.trim()});showNotif('「'+name+'」を追加しました','info');}persist();closeOv('ovCount');renderCount();renderCal();editId=null;}
+function openDeleteConfirm(id){deleteId=id;const ci=S.items.find(c=>c.id===id);document.getElementById('deleteMsg').textContent=`「${ci.name}」を削除してもよいですか？`;document.getElementById('ovDelete').classList.add('show');}
+function confirmDelete(){S.items=S.items.filter(c=>c.id!==deleteId);persist();closeOv('ovDelete');renderCount();renderCal();showNotif('削除しました','warn');deleteId=null;}
+function openReset(id){resetId=id;const ci=S.items.find(c=>c.id===id);document.getElementById('resetTitle').textContent=`「${ci.name}」をリセット`;document.getElementById('resetDate').value=new Date().toISOString().slice(0,10);document.getElementById('ovReset').classList.add('show');}
+function confirmReset(){const ci=S.items.find(c=>c.id===resetId);if(ci){ci.date=document.getElementById('resetDate').value;ci.alerted=false;persist();renderCount();renderCal();showNotif('「'+ci.name+'」をリセットしました','info');}closeOv('ovReset');}
+setInterval(()=>{const now=Date.now();S.events.filter(e=>e.remindOn&&!e.notified).forEach(e=>{const dt=new Date(e.date+'T'+(e.start||'00:00')).getTime(),ra=dt-e.remind*60000;if(now>=ra&&now<dt+60000){e.notified=true;persist();const msg=`「${e.title}」${e.remind>=1440?e.remind/1440+'日':e.remind>=60?e.remind/60+'時間':e.remind+'分'}前です`;if(Notification.permission==='granted')new Notification('📅 Reminder',{body:msg});showNotif(msg,'info');}});S.items.filter(c=>c.cat!=='生理'&&c.interval&&!c.alerted).forEach(ci=>{const days=Math.floor((now-new Date(ci.date))/86400000);if(days>=ci.interval-7&&days<ci.interval){ci.alerted=true;persist();if(Notification.permission==='granted')new Notification('💡 そろそろ予約しなよ',{body:`「${ci.name}」から${days}日経ちました`});showNotif(`「${ci.name}」そろそろ予約の頃合いです！`,'warn');}});},60000);
+renderTopbar();renderCal();
+</script>
+</body>
+</html>
