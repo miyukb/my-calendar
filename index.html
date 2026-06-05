@@ -200,7 +200,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;ba
 </div>
 
 <div class="ov" id="ovEvent"><div class="modal">
-  <div class="modal-title">Add event</div>
+  <div class="modal-title" id="evModalTitle">Add event</div>
   <label>Title（絵文字もOK）</label><input type="text" id="evTitle" placeholder="例：💅 ネイルサロン">
   <div class="two-col">
     <div><label>Date</label><input type="date" id="evDate"></div>
@@ -226,7 +226,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;ba
 <div class="ov" id="ovCount"><div class="modal">
   <div class="modal-title" id="countModalTitle">Add item</div>
   <label>Name</label><input type="text" id="ciName" placeholder="例：ネイルサロン">
-  <label>Emoji</label><input type="text" id="ciEmoji" placeholder="例：💅" maxlength="2">
+  <label>Emoji</label><input type="text" id="ciEmoji" placeholder="例：💅" maxlength="8">
   <label>Category</label>
   <select id="ciCat"><option value="生理">生理</option><option value="美容" selected>美容</option><option value="健康">健康</option><option value="ペット">ペット</option><option value="その他">その他</option></select>
   <label>次回目安（日数）</label><input type="number" id="ciInterval" placeholder="例：45" min="1">
@@ -262,7 +262,7 @@ try{const p=JSON.parse(localStorage.getItem(SK));if(p)S={...S,...p};}catch(e){}
 function persist(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
 const HOLIDAYS={'2026-01-01':1,'2026-01-12':1,'2026-02-11':1,'2026-02-23':1,'2026-03-20':1,'2026-04-29':1,'2026-05-03':1,'2026-05-04':1,'2026-05-05':1,'2026-05-06':1,'2026-07-20':1,'2026-08-11':1,'2026-09-21':1,'2026-09-22':1,'2026-09-23':1,'2026-10-12':1,'2026-11-03':1,'2026-11-23':1,'2025-01-01':1,'2025-01-13':1,'2025-02-11':1,'2025-02-23':1,'2025-02-24':1,'2025-03-20':1,'2025-04-29':1,'2025-05-03':1,'2025-05-04':1,'2025-05-05':1,'2025-05-06':1,'2025-07-21':1,'2025-08-11':1,'2025-09-15':1,'2025-09-23':1,'2025-10-13':1,'2025-11-03':1,'2025-11-23':1,'2025-11-24':1,'2027-01-01':1,'2027-01-11':1,'2027-02-11':1,'2027-02-23':1,'2027-03-21':1,'2027-04-29':1,'2027-05-03':1,'2027-05-04':1,'2027-05-05':1,'2027-07-19':1,'2027-08-11':1,'2027-09-20':1,'2027-09-23':1,'2027-10-11':1,'2027-11-03':1,'2027-11-23':1};
 function isHol(ds){return !!HOLIDAYS[ds];}
-let swipedId=null,resetId=null,deleteId=null,editId=null,currentView='cal';
+let swipedId=null,resetId=null,deleteId=null,editId=null,editEvId=null,currentView='cal';
 const COLORS=['#D4537E','#534AB7','#1D9E75','#378ADD','#EF9F27','#D85A30','#993556'];
 function showNotif(msg,type){const b=document.getElementById('notifBar');b.className='notif-bar show nb-'+type;document.getElementById('notifMsg').textContent=msg;setTimeout(()=>{b.className='notif-bar';},3500);}
 function setMode(m){S.mode=m;persist();if(m==='work')currentView='cal';renderTopbar();renderCal();}
@@ -365,18 +365,65 @@ function jumpToDate(ds){const d=new Date(ds);S.viewMode=0;S.calY=d.getFullYear()
   c2.style.display='';if(layout)layout.style.gridTemplateColumns='';
   renderTopbar();renderCal();setTimeout(()=>renderAgenda(ds),50);}
 function selectDay(ds){renderAgenda(ds);}
+
+let openEvId=null;
+function toggleEvMenu(id){
+  if(openEvId&&openEvId!==id){
+    const prev=document.getElementById('eva-'+openEvId);
+    if(prev)prev.style.display='none';
+  }
+  const el=document.getElementById('eva-'+id);
+  if(el){el.style.display=el.style.display==='none'?'flex':'none';}
+  openEvId=el&&el.style.display==='flex'?id:null;
+}
+
+function openEditEvent(id){document.getElementById('evModalTitle').textContent='Edit event';
+  const e=S.events.find(ev=>ev.id===id);
+  if(!e)return;
+  document.getElementById('evTitle').value=e.title;
+  document.getElementById('evDate').value=e.date;
+  document.getElementById('evStart').value=e.start||'';
+  document.getElementById('evEnd').value=e.end||'';
+  document.getElementById('evType').value=e.type||'priv';
+  document.getElementById('remindOn').checked=e.remindOn||false;
+  document.getElementById('remindSel').style.display=e.remindOn?'block':'none';
+  document.getElementById('evRemind').value=e.remind||2880;
+  editEvId=id;
+  document.getElementById('ovEvent').classList.add('show');
+}
+
+let deleteEvId=null;
+function openDeleteEvent(id){
+  deleteEvId=id;
+  const e=S.events.find(ev=>ev.id===id);
+  document.getElementById('deleteMsg').textContent=`「${e.title}」を削除してもよいですか？`;
+  document.getElementById('ovDelete').classList.add('show');
+}
 function renderAgenda(ds){
   const d=new Date(ds),wd=['日','月','火','水','木','金','土'],isWork=S.mode==='work';
   const lbl=`${d.getMonth()+1}月${d.getDate()}日（${wd[d.getDay()]}）`;
   const evs=(S.events.filter(e=>e.date===ds)||[]).sort((a,b)=>a.start>b.start?1:-1);
   let html=`<div class="agenda-lbl">${lbl}</div>`;
   if(!evs.length)html+=`<div class="no-ev">予定なし</div>`;
-  else evs.forEach(e=>{const masked=isWork&&e.type==='priv';const timeStr=e.end?`${e.start} – ${e.end}`:e.start||'';html+=`<div class="ev-card"><div class="ev-bar" style="background:${masked?'#ccc':e.color||'#534AB7'}"></div><div class="ev-info">${masked?`<div class="ev-masked-title">予定あり</div><div class="ev-time">${timeStr}</div>`:`<div class="ev-title">${e.title}</div><div class="ev-time">${timeStr}</div>`}</div></div>`;});
+  else evs.forEach(e=>{const masked=isWork&&e.type==='priv';const timeStr=e.end?`${e.start} – ${e.end}`:e.start||'';const evActions = masked ? '' : `<div class="ev-actions" id="eva-${e.id}" style="display:none;gap:6px;margin-top:8px;"><button class="sw-btn sw-e" onclick="event.stopPropagation();openEditEvent(${e.id})">編集</button><button class="sw-btn sw-d" onclick="event.stopPropagation();openDeleteEvent(${e.id})">削除</button></div>`;
+html+=`<div class="ev-card" onclick="toggleEvMenu(${e.id})" style="cursor:pointer;flex-direction:column;align-items:stretch;"><div style="display:flex;align-items:center;gap:10px;"><div class="ev-bar" style="background:${masked?'#ccc':e.color||'#534AB7'};align-self:stretch;"></div><div class="ev-info">${masked?`<div class="ev-masked-title">予定あり</div><div class="ev-time">${timeStr}</div>`:`<div class="ev-title">${e.title}</div><div class="ev-time">${timeStr}</div>`}</div></div>${evActions}</div>`;});
   document.getElementById('agenda').innerHTML=html;
 }
 function toggleRemind(){document.getElementById('remindSel').style.display=document.getElementById('remindOn').checked?'block':'none';}
-function openAddEvent(ds){document.getElementById('evTitle').value='';document.getElementById('evDate').value=ds||new Date().toISOString().slice(0,10);document.getElementById('evStart').value='10:00';document.getElementById('evEnd').value='11:00';document.getElementById('remindOn').checked=false;document.getElementById('remindSel').style.display='none';document.getElementById('ovEvent').classList.add('show');}
-async function saveEvent(){const title=document.getElementById('evTitle').value.trim();if(!title)return;const remindOn=document.getElementById('remindOn').checked;if(remindOn&&Notification.permission==='default')await Notification.requestPermission();S.events.push({id:Date.now(),title,date:document.getElementById('evDate').value,start:document.getElementById('evStart').value,end:document.getElementById('evEnd').value,remindOn,remind:parseInt(document.getElementById('evRemind').value)||0,type:document.getElementById('evType').value,color:COLORS[S.events.length%COLORS.length]});persist();closeOv('ovEvent');renderCal();showNotif('「'+title+'」を追加しました','info');}
+function openAddEvent(ds){editEvId=null;document.getElementById('evModalTitle').textContent='Add event';document.getElementById('evTitle').value='';document.getElementById('evDate').value=ds||new Date().toISOString().slice(0,10);document.getElementById('evStart').value='10:00';document.getElementById('evEnd').value='11:00';document.getElementById('remindOn').checked=false;document.getElementById('remindSel').style.display='none';document.getElementById('ovEvent').classList.add('show');}
+async function saveEvent(){
+  const title=document.getElementById('evTitle').value.trim();if(!title)return;
+  const remindOn=document.getElementById('remindOn').checked;
+  if(remindOn&&Notification.permission==='default')await Notification.requestPermission();
+  if(editEvId){
+    const e=S.events.find(ev=>ev.id===editEvId);
+    if(e){e.title=title;e.date=document.getElementById('evDate').value;e.start=document.getElementById('evStart').value;e.end=document.getElementById('evEnd').value;e.remindOn=remindOn;e.remind=parseInt(document.getElementById('evRemind').value)||0;e.type=document.getElementById('evType').value;e.notified=false;}
+    showNotif('「'+title+'」を更新しました','info');
+  } else {
+    S.events.push({id:Date.now(),title,date:document.getElementById('evDate').value,start:document.getElementById('evStart').value,end:document.getElementById('evEnd').value,remindOn,remind:parseInt(document.getElementById('evRemind').value)||0,type:document.getElementById('evType').value,color:COLORS[S.events.length%COLORS.length]});
+    showNotif('「'+title+'」を追加しました','info');
+  }
+  persist();closeOv('ovEvent');editEvId=null;renderCal();}
 function closeOv(id){document.getElementById(id).classList.remove('show');}
 function renderCount(){
   const today=new Date(),pi=S.items.find(c=>c.cat==='生理');
@@ -392,7 +439,11 @@ function openEditItem(id){editId=id;const ci=S.items.find(c=>c.id===id);document
 function openAddCount(){editId=null;['ciName','ciEmoji','ciInterval','ciMemo'].forEach(id=>document.getElementById(id).value='');document.getElementById('ciCat').value='美容';document.getElementById('countModalTitle').textContent='Add item';document.getElementById('countSaveBtn').textContent='Add';document.getElementById('ovCount').classList.add('show');}
 function saveCountItem(){const name=document.getElementById('ciName').value.trim();if(!name)return;if(editId){const ci=S.items.find(c=>c.id===editId);if(ci){ci.name=name;ci.emoji=document.getElementById('ciEmoji').value.trim();ci.cat=document.getElementById('ciCat').value;ci.interval=parseInt(document.getElementById('ciInterval').value)||0;ci.memo=document.getElementById('ciMemo').value.trim();}showNotif('「'+name+'」を更新しました','info');}else{S.items.push({id:Date.now(),name,emoji:document.getElementById('ciEmoji').value.trim(),cat:document.getElementById('ciCat').value,date:new Date().toISOString().slice(0,10),interval:parseInt(document.getElementById('ciInterval').value)||0,memo:document.getElementById('ciMemo').value.trim()});showNotif('「'+name+'」を追加しました','info');}persist();closeOv('ovCount');renderCount();renderCal();editId=null;}
 function openDeleteConfirm(id){deleteId=id;const ci=S.items.find(c=>c.id===id);document.getElementById('deleteMsg').textContent=`「${ci.name}」を削除してもよいですか？`;document.getElementById('ovDelete').classList.add('show');}
-function confirmDelete(){S.items=S.items.filter(c=>c.id!==deleteId);persist();closeOv('ovDelete');renderCount();renderCal();showNotif('削除しました','warn');deleteId=null;}
+function confirmDelete(){
+  if(deleteEvId){S.events=S.events.filter(e=>e.id!==deleteEvId);deleteEvId=null;}
+  else{S.items=S.items.filter(c=>c.id!==deleteId);deleteId=null;}
+  persist();closeOv('ovDelete');renderCount();renderCal();showNotif('削除しました','warn');
+}
 function openReset(id){resetId=id;const ci=S.items.find(c=>c.id===id);document.getElementById('resetTitle').textContent=`「${ci.name}」をリセット`;document.getElementById('resetDate').value=new Date().toISOString().slice(0,10);document.getElementById('ovReset').classList.add('show');}
 function confirmReset(){const ci=S.items.find(c=>c.id===resetId);if(ci){ci.date=document.getElementById('resetDate').value;ci.alerted=false;persist();renderCount();renderCal();showNotif('「'+ci.name+'」をリセットしました','info');}closeOv('ovReset');}
 setInterval(()=>{const now=Date.now();S.events.filter(e=>e.remindOn&&!e.notified).forEach(e=>{const dt=new Date(e.date+'T'+(e.start||'00:00')).getTime(),ra=dt-e.remind*60000;if(now>=ra&&now<dt+60000){e.notified=true;persist();const msg=`「${e.title}」${e.remind>=1440?e.remind/1440+'日':e.remind>=60?e.remind/60+'時間':e.remind+'分'}前です`;if(Notification.permission==='granted')new Notification('📅 Reminder',{body:msg});showNotif(msg,'info');}});S.items.filter(c=>c.cat!=='生理'&&c.interval&&!c.alerted).forEach(ci=>{const days=Math.floor((now-new Date(ci.date))/86400000);if(days>=ci.interval-7&&days<ci.interval){ci.alerted=true;persist();if(Notification.permission==='granted')new Notification('💡 そろそろ予約しなよ',{body:`「${ci.name}」から${days}日経ちました`});showNotif(`「${ci.name}」そろそろ予約の頃合いです！`,'warn');}});},60000);
